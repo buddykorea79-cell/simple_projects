@@ -7,12 +7,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run && node --test timer/tests/*.test.mjs",
+    "test": "vitest run && node --test timer/tests/*.test.mjs receipt/tests/*.test.mjs",
     "sync:cuenote": "node scripts/sync-cuenote.mjs"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
+    "jspdf": "^4.2.1",
     "papaparse": "^5.7.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",

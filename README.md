@@ -4,10 +4,13 @@
 
 | No. | 이름 | 폴더 | 설명 |
 |---|---|---|---|
-| 01 | 모두의 추첨 | [`draw/`](draw/) | 구글 폼·CSV·엑셀 명단으로 경품 추첨 (로또 볼 / 카드 / 서바이벌, 수동·일괄), 당첨자 CSV 다운로드 |
-| 02 | 지금, 타이머 | [`timer/`](timer/) | 큰 글씨 카운트다운 타이머 |
-| 03 | EduTalk | 외부 링크 (새 창) | [buddybuddy-sle9.onrender.com](https://buddybuddy-sle9.onrender.com/) — 실시간 교육 소통 플랫폼 |
-| 04 | CueNote | [`cuenote/`](cuenote/) | 마크다운 큐시트 앱 소개·다운로드(APK, AI 스킬, 샘플 MD)·설치·사용 방법 |
+| 01 | 핑퐁랠리 | 외부 링크 (새 창) | [pingpongrally.pages.dev](https://pingpongrally.pages.dev/) — QR로 모여 질문·답을 실시간으로 주고받는 강의용 웹앱 |
+| 02 | 모두의 추첨 | [`draw/`](draw/) | 구글 폼·CSV·엑셀 명단으로 경품 추첨 (로또 볼 / 카드 / 서바이벌, 수동·일괄), 당첨자 CSV 다운로드 |
+| 03 | 지금, 타이머 | [`timer/`](timer/) | 큰 글씨 카운트다운 타이머 |
+| 04 | EduTalk | 외부 링크 (새 창) | [buddybuddy-sle9.onrender.com](https://buddybuddy-sle9.onrender.com/) — 실시간 교육 소통 플랫폼 |
+| 05 | CueNote | [`cuenote/`](cuenote/) | 마크다운 큐시트 앱 소개·다운로드(APK, AI 스킬, 샘플 MD)·설치·사용 방법 |
+| 06 | Donkey-Studio Mini | [`studio-mini/`](studio-mini/) | 드론·액션캠 영상 편집 로컬 앱 소개·다운로드 |
+| 07 | 영수증 모아찍기 | [`receipt/`](receipt/) | 코레일·버스 영수증 사진·PDF를 A4에 모아 순서·배치를 정하고 PDF로 내려받기 (서버 저장 없음) |
 
 각 도구의 사용 방법은 앱 안의 **사용 방법** 버튼(처음 열면 자동으로 뜸)과 각 폴더의 README에 있습니다.
 
@@ -16,7 +19,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173 — 홈, /draw/, /timer/
-npm test           # 모두의 추첨 단위 테스트 + 타이머 테스트
+npm test           # 모두의 추첨 단위 테스트 + 타이머·영수증 배치 테스트
 npm run sync:cuenote   # D:/CueNote 의 최신 APK·스킬·샘플 MD 를 cuenote/downloads 로 가져오기
 npm run build      # dist/ 에 정적 파일 생성 (Vercel·Netlify·GitHub Pages 어디든 업로드)
 ```
@@ -37,5 +40,6 @@ npm run build      # dist/ 에 정적 파일 생성 (Vercel·Netlify·GitHub Pag
 index.html, home/     홈 화면
 draw/                 모두의 추첨 (React + TypeScript)
 timer/                지금, 타이머 (순수 HTML/JS)
+receipt/              영수증 모아찍기 (순수 JS + jsPDF·pdf.js)
 vite.config.ts        멀티 페이지 빌드 설정
 ```

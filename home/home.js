@@ -5,6 +5,16 @@ import './seal-stars.js';
 // badge: 이름 옆 작은 표시 (외부 링크는 기본으로 '외부 링크')
 const projects = [
   {
+    href: 'https://pingpongrally.pages.dev/',
+    external: true,
+    name: '핑퐁랠리',
+    desc: 'QR 하나로 모여 질문(핑)을 던지고 답(퐁)을 실시간으로 주고받는 강의용 웹앱.',
+    tags: ['강의', 'QR 입장', '실시간 Q&A'],
+    accent: '#7cc5c9',
+    icon: '<circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 6 6"/><circle cx="19" cy="5" r="2"/>',
+    steps: ['강의실 열고 QR 띄우기', '참여자는 QR로 입장', '질문·답변 실시간으로 주고받기'],
+  },
+  {
     href: './draw/',
     name: '모두의 추첨',
     desc: '구글 폼·CSV·엑셀 참가자 명단으로 경품을 추첨해요. 로또 볼, 카드, 서바이벌 연출과 수동·일괄 진행.',
@@ -51,6 +61,15 @@ const projects = [
     accent: '#ff9a5c',
     icon: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3.5v11L16 14"/><path d="m8 9.5.9 2.1 2.1.9-2.1.9L8 15.5l-.9-2.1-2.1-.9 2.1-.9z"/>',
     steps: ['ZIP 내려받아 압축 풀기', '영상 넣고 AI 추천 받기', '다듬고 보정해 MP4 저장'],
+  },
+  {
+    href: './receipt/',
+    name: '영수증 모아찍기',
+    desc: '코레일·버스·택시 영수증 사진이나 PDF를 A4에 보기 좋게 모아 PDF로 내려받아요. 파일은 서버로 보내지 않아요.',
+    tags: ['영수증', 'A4 정리', 'PDF 저장'],
+    accent: '#6fb99a',
+    icon: '<path d="M6 2h12v20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 22z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    steps: ['영수증 사진·PDF 올리기', '순서·배치 정하기', 'A4 PDF 내려받기'],
   },
 ];
 
