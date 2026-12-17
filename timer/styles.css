@@ -66,3 +66,14 @@ body.focus-mode .home-link{display:none}
 @keyframes word-pop{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.25) translateY(-3px)}}
 body.focus-mode .donkey-pop{width:clamp(120px,13vw,230px)}
 @media(max-width:760px){.donkey-pop{right:3%;width:72px}.donkey-pop.show{transform:translateY(30%)}.donkey-bubble{font-size:15px;border-width:2px;bottom:62%}}
+
+/* 시간 초과 중 은은한 경광등 */
+.timer-stage{isolation:isolate}.clock-area,.playback,.stage-top{position:relative;z-index:1}.stage-top{position:absolute}
+.timer-stage::before,.timer-stage::after{content:'';position:absolute;top:-30%;width:70%;height:130%;pointer-events:none;opacity:0;transition:opacity .4s;z-index:0}
+.timer-stage::before{left:-20%;background:radial-gradient(closest-side,#ff2a1acc,#ff2a1a00)}
+.timer-stage::after{right:-20%;background:radial-gradient(closest-side,#1a6dffb3,#1a6dff00)}
+.timer-stage.is-overtime[data-status=overtime]::before{animation:siren-red 1.4s ease-in-out infinite}
+.timer-stage.is-overtime[data-status=overtime]::after{animation:siren-blue 1.4s ease-in-out infinite}
+@keyframes siren-red{0%,100%{opacity:.5}50%{opacity:.04}}
+@keyframes siren-blue{0%,100%{opacity:.04}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.timer-stage.is-overtime[data-status=overtime]::before,.timer-stage.is-overtime[data-status=overtime]::after{opacity:.2}}
