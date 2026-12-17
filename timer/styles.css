@@ -37,3 +37,32 @@ body.focus-mode .home-link{display:none}
 .timer-stage.is-overtime .state-badge{background:#c8321e;border-color:#c8321e;color:#fff}
 .timer-stage.alarm-flash{animation:alarm-flash 1.6s ease-out}
 @keyframes alarm-flash{0%,30%,60%{box-shadow:inset 0 0 0 10px #c8321e}15%,45%,100%{box-shadow:inset 0 0 0 0 #c8321e00}}
+
+/* 동키: 시간이 끝나면 튀어나와 "그만! 그만!" */
+.donkey-pop{position:absolute;right:5%;bottom:0;width:clamp(92px,10.5vw,160px);transform:translateY(110%);transition:transform .55s cubic-bezier(.34,1.56,.64,1);pointer-events:none;z-index:2}
+.donkey-pop.show{transform:translateY(6%);pointer-events:auto}
+.donkey-button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.donkey-svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 100%}
+.donkey-svg .d-line{fill:#cfd4de;stroke:#15192b;stroke-width:2.2}.donkey-svg .d-pink,.donkey-svg .d-blush{fill:#f0c6b2}.donkey-svg .d-blush{opacity:.85}
+.donkey-svg .d-mane{fill:#15192b;stroke:#15192b;stroke-width:1.5}.donkey-svg .d-muzzle{fill:#f6efe1;stroke:#15192b;stroke-width:2}
+.donkey-svg .d-ink{fill:#15192b}.donkey-svg .d-tongue{fill:#ef8c8c}.donkey-svg .d-eye{stroke:#15192b;stroke-width:2.6}
+.donkey-svg .ear{transform-box:fill-box;transform-origin:50% 100%}
+.donkey-svg .d-mouth{transform-box:fill-box;transform-origin:50% 30%}
+.donkey-pop.show .donkey-svg{animation:donkey-hop .42s ease-in-out infinite alternate}
+.donkey-pop.show .ear-l{animation:ear-l .42s ease-in-out infinite alternate}
+.donkey-pop.show .ear-r{animation:ear-r .42s ease-in-out infinite alternate}
+.donkey-pop.show .d-mouth{animation:donkey-shout .42s ease-in-out infinite alternate}
+@keyframes donkey-hop{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-7%) rotate(4deg)}}
+@keyframes ear-l{from{transform:rotate(-14deg)}to{transform:rotate(6deg)}}
+@keyframes ear-r{from{transform:rotate(-6deg)}to{transform:rotate(14deg)}}
+@keyframes donkey-shout{from{transform:scale(.7)}to{transform:scale(1.15)}}
+.donkey-bubble{position:absolute;right:72%;bottom:74%;margin:0;padding:.42em .8em;border-radius:1.1em;background:#fff;color:#c8321e;border:3px solid #15192b;font-size:clamp(17px,2.1vw,32px);font-weight:900;letter-spacing:-.5px;white-space:nowrap;box-shadow:0 6px 0 #15192b22;opacity:0;transform:scale(.3) rotate(-8deg);transform-origin:100% 100%;transition:opacity .2s .25s,transform .35s .25s cubic-bezier(.34,1.56,.64,1)}
+.donkey-bubble::after{content:'';position:absolute;right:-9px;bottom:6px;width:16px;height:16px;background:#fff;border:3px solid #15192b;border-top:0;border-left:0;transform:skewY(30deg) rotate(-20deg);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.donkey-pop.show .donkey-bubble{opacity:1;transform:none;animation:bubble-shake .84s .6s ease-in-out infinite}
+.donkey-bubble span{display:inline-block}
+.donkey-pop.show .donkey-bubble span{animation:word-pop .84s .6s ease-in-out infinite}
+.donkey-pop.show .donkey-bubble span+span{animation-delay:1.02s}
+@keyframes bubble-shake{0%,100%{transform:rotate(-3deg)}25%{transform:rotate(3deg) translateX(2px)}50%{transform:rotate(-2deg) translateX(-2px)}75%{transform:rotate(2deg)}}
+@keyframes word-pop{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.25) translateY(-3px)}}
+body.focus-mode .donkey-pop{width:clamp(120px,13vw,230px)}
+@media(max-width:760px){.donkey-pop{right:3%;width:72px}.donkey-pop.show{transform:translateY(30%)}.donkey-bubble{font-size:15px;border-width:2px;bottom:62%}}

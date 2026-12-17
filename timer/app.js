@@ -17,6 +17,7 @@ let wakeRequestPending = false;
 let lastStatus;
 let toastTimeout;
 let alarmNodes = [];
+let donkeyDismissed = false;
 const storage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key,value) { try { localStorage.setItem(key,value); } catch {} },
@@ -130,6 +131,7 @@ function render() {
   $('#time-display').classList.toggle('long-time',minutes.length + sign.length > 2);
   $('#time-display').setAttribute('aria-label',sign ? `${Number(minutes)}분 ${Number(seconds)}초 초과` : `${Number(minutes)}분 ${Number(seconds)}초 남음`);
   $('.timer-stage').classList.toggle('is-overtime',over);
+  $('#donkey').classList.toggle('show',over && !donkeyDismissed);
   $('#progress-fill').style.width = `${timer.durationMs > 0 ? leftMs / timer.durationMs * 100 : 0}%`;
   $('#progress-track').setAttribute('aria-valuemax',String(timer.durationMs / 1000));
   $('#progress-track').setAttribute('aria-valuenow',String(Math.ceil(leftMs / 1000)));
@@ -162,6 +164,7 @@ function tick() {
     playAlarm();
     vibrate();
     flashStage();
+    donkeyDismissed = false;
     announce('시간이 다 됐어요. 지금부터 초과 시간을 셉니다.');
   }
   render();
@@ -180,6 +183,7 @@ function toggleTimer() {
 }
 function resetTimer() {
   stopAlarm();
+  donkeyDismissed = false;
   timer.reset();
   render();
   announce(`${describeDuration(timer.durationMs)}으로 초기화했어요.`);
@@ -236,6 +240,7 @@ $('#custom-form').addEventListener('submit',event => {
   $('#start-button').focus({preventScroll:true});
 });
 $('#start-button').addEventListener('click',toggleTimer);
+$('#donkey-button').addEventListener('click',() => { donkeyDismissed = true; render(); });
 $('#reset-button').addEventListener('click',resetTimer);
 
 function renderSound() {

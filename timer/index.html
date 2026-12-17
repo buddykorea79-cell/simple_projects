@@ -51,6 +51,22 @@
           <button id="start-button" type="button" class="start-button"><svg id="start-icon"><use href="#i-play"/></svg><span id="start-label">시작하기</span><span class="key-hint">SPACE</span></button>
           <span class="playback-balance" aria-hidden="true"></span>
         </div>
+        <div id="donkey" class="donkey-pop">
+          <p class="donkey-bubble" aria-hidden="true"><span>그만!</span> <span>그만!</span></p>
+          <button id="donkey-button" class="donkey-button" type="button" aria-label="그만! 그만! 동키 숨기기" title="동키 숨기기" tabindex="-1">
+            <svg class="donkey-svg" viewBox="78 52 84 128" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g class="ear ear-l"><ellipse cx="101" cy="86" rx="10" ry="27" transform="rotate(-18 101 86)" class="d-line"/><ellipse cx="101" cy="88" rx="4.5" ry="17" transform="rotate(-18 101 88)" class="d-pink"/></g>
+              <g class="ear ear-r"><ellipse cx="139" cy="86" rx="10" ry="27" transform="rotate(18 139 86)" class="d-line"/><ellipse cx="139" cy="88" rx="4.5" ry="17" transform="rotate(18 139 88)" class="d-pink"/></g>
+              <ellipse cx="120" cy="134" rx="35" ry="38" class="d-line"/>
+              <path d="M108 100q6-12 12-3q6-12 12 3" class="d-mane"/>
+              <ellipse cx="120" cy="155" rx="24" ry="17" class="d-muzzle"/>
+              <path d="M101 122l7 5-7 5M139 122l-7 5 7 5" class="d-eye"/>
+              <ellipse cx="112" cy="150" rx="2.6" ry="2" class="d-ink"/><ellipse cx="128" cy="150" rx="2.6" ry="2" class="d-ink"/>
+              <g class="d-mouth"><ellipse cx="120" cy="162" rx="7" ry="6.5" class="d-ink"/><ellipse cx="120" cy="165.5" rx="4.2" ry="2.6" class="d-tongue"/></g>
+              <circle cx="95" cy="143" r="5" class="d-blush"/><circle cx="145" cy="143" r="5" class="d-blush"/>
+            </svg>
+          </button>
+        </div>
         <div id="progress-track" class="progress-track" role="progressbar" aria-label="남은 시간" aria-valuemin="0" aria-valuemax="300" aria-valuenow="300"><div id="progress-fill" class="progress-fill"></div></div>
       </section>
 
@@ -88,7 +104,7 @@
       <ol class="guide-steps">
         <li><b>빠르게 시작하기</b><span><em>빠른 시작</em>의 1~10분 버튼을 누르면 그 시간으로 바로 카운트다운이 시작돼요.</span></li>
         <li><b>원하는 시간 정하기</b><span><em>직접 설정</em>에 분(0~999)과 초(0~59)를 넣고 화살표 버튼(또는 Enter)을 누른 뒤 <em>시작하기</em>를 누르세요.</span></li>
-        <li><b>시간이 지나도 계속</b><span>정한 시간이 끝나면 알람이 울리고, 그다음부터는 <em>-00:12</em>처럼 마이너스로 지난 시간이 계속 흘러가요. 발표·수업이 얼마나 넘쳤는지 한눈에 보여요.</span></li>
+        <li><b>시간이 지나도 계속</b><span>정한 시간이 끝나면 알람이 울리고 동키가 튀어나와 "그만! 그만!"을 외쳐요(동키를 누르면 쏙 들어가요). 그다음부터는 <em>-00:12</em>처럼 마이너스로 지난 시간이 계속 흘러가요. 발표·수업이 얼마나 넘쳤는지 한눈에 보여요.</span></li>
         <li><b>멈추고 다시 하기</b><span><em>일시정지</em> 후 <em>계속하기</em>로 이어 가고, 왼쪽 동그라미 버튼으로 처음 시간으로 되돌려요.</span></li>
         <li><b>크게 띄우기</b><span><em>전체 화면</em>을 누르면 타이머만 크게 보여요. 발표장·교실 화면에 띄우기 좋아요.</span></li>
         <li><b>색 바꾸기</b><span><em>오늘의 색</em>에서 눈에 잘 띄는 보색 조합을 골라요. 고른 색은 다음에도 기억해요.</span></li>
