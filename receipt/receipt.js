@@ -1,6 +1,6 @@
 // 영수증 모아찍기 — 사진·PDF 영수증을 A4에 모아 PDF로 내려받는다.
 // 모든 처리는 브라우저 안에서만 한다(서버 전송·저장 없음).
-import { PER_PAGE_OPTIONS, cells, place, paginate, move, pageSize, contentBox } from './layout.mjs';
+import { PER_PAGE_OPTIONS, cells, gridFor, medianAspect, place, paginate, move, pageSize, contentBox } from './layout.mjs';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const $ = (s) => document.querySelector(s);
@@ -188,8 +188,11 @@ function jpegUrl(item, maxSide, quality = 0.9) {
 const itemScale = (item) => item.scale ?? state.scale;
 const scaleMax = () => (state.sizeMode === 'fit' ? 100 : 200);
 
+/** 지금 영수증들의 대표 가로/세로 비율(배치 칸 모양을 정하는 데 쓴다) */
+const currentAspect = () => medianAspect(state.items.map((it) => { const c = processed(it).canvas; return { w: c.width, h: c.height }; }));
+
 function layoutPages() {
-  const opts = { perPage: state.perPage, landscape: state.landscape, margin: state.margin, gap: state.gap };
+  const opts = { perPage: state.perPage, landscape: state.landscape, margin: state.margin, gap: state.gap, aspect: currentAspect() };
   const slots = cells(opts);
   const page = pageSize(state.landscape);
   const pad = state.cutlines ? 2 : 0;
@@ -309,6 +312,10 @@ function renderPreview() {
   pagesEl.classList.toggle('landscape', state.landscape);
   pagesEl.dataset.zoom = state.zoom;
   $('#page-count').textContent = `${pages.length}쪽 · 영수증 ${state.items.length}장`;
+  const g = gridFor(state.perPage, { landscape: state.landscape, margin: state.margin, gap: state.gap, aspect: currentAspect() });
+  $('#grid-hint').textContent = state.perPage === 1
+    ? '한 장에 영수증 1개를 크게 넣어요.'
+    : `${g.cols}열 × ${g.rows}줄로 놓아요. 영수증 모양에 맞춰 가장 크게 보이는 배치를 자동으로 골랐어요.`;
   $('#zoom-out').disabled = state.zoom <= 0;
   $('#zoom-in').disabled = state.zoom >= 2;
 }
@@ -519,25 +526,33 @@ $('#clear-all').addEventListener('click', () => {
 
 // 한 장에 넣을 개수
 const perPageEl = $('#per-page');
+const quickEl = $('#per-page-quick');
 for (const n of PER_PAGE_OPTIONS) {
   const b = document.createElement('button');
   b.type = 'button';
   b.setAttribute('role', 'radio');
   b.dataset.per = n;
-  b.textContent = String(n);
-  b.setAttribute("aria-label", `한 장에 ${n}개`);
+  b.innerHTML = `<b>${n}</b><span>개</span>`;
+  b.setAttribute('aria-label', `한 장에 ${n}개`);
   perPageEl.append(b);
+  quickEl.append(new Option(`${n}개`, String(n)));
 }
+function setPerPage(n) {
+  state.perPage = n;
+  syncSeg();
+  renderPreview();
+}
+quickEl.addEventListener('change', () => setPerPage(Number(quickEl.value)));
 function syncSeg() {
   perPageEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.per) === state.perPage)));
   document.querySelectorAll('[data-orient]').forEach((b) => b.setAttribute('aria-checked', String((b.dataset.orient === 'landscape') === state.landscape)));
+  $('#per-page-value').textContent = state.perPage;
+  quickEl.value = String(state.perPage);
 }
 perPageEl.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-per]');
   if (!b) return;
-  state.perPage = Number(b.dataset.per);
-  syncSeg();
-  renderPreview();
+  setPerPage(Number(b.dataset.per));
 });
 document.querySelectorAll('[data-orient]').forEach((b) =>
   b.addEventListener('click', () => {

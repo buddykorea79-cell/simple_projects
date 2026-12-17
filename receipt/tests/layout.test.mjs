@@ -1,18 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cells, fit, place, paginate, move, gridFor, contentBox, PER_PAGE_OPTIONS } from '../layout.mjs';
+import { cells, fit, place, paginate, move, gridFor, contentBox, medianAspect, PER_PAGE_OPTIONS } from '../layout.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
 
-test('칸 수는 한 장에 넣을 개수와 같다', () => {
+test('칸은 한 장에 넣을 개수 이상이고, 통째로 빈 줄은 없다', () => {
   for (const n of PER_PAGE_OPTIONS) {
-    assert.equal(cells({ perPage: n }).length, n);
-    assert.equal(cells({ perPage: n, landscape: true }).length, n);
+    for (const landscape of [false, true]) {
+      for (const aspect of [0.3, 0.7, 1.5]) {
+        const { cols, rows } = gridFor(n, { landscape, aspect });
+        assert.ok(cols * rows >= n, `${n}: ${cols}x${rows}`);
+        assert.ok(cols * (rows - 1) < n, `${n}: ${cols}x${rows} 빈 줄`);
+        assert.equal(cells({ perPage: n, landscape, aspect }).length, n);
+      }
+    }
   }
 });
 
 test('칸은 여백 안에 들어가고 서로 겹치지 않는다', () => {
-  const cs = cells({ perPage: 4, margin: 10, gap: 6 });
+  const cs = cells({ perPage: 4, margin: 10, gap: 6, aspect: 0.7 });
   close(cs[0].x, 10);
   close(cs[0].y, 10);
   close(cs[1].x + cs[1].w, 200);
@@ -20,10 +26,25 @@ test('칸은 여백 안에 들어가고 서로 겹치지 않는다', () => {
   close(cs[1].x - (cs[0].x + cs[0].w), 6);
 });
 
-test('가로 용지에서는 길쭉한 배치를 눕힌다', () => {
-  assert.deepEqual(gridFor(2, false), { cols: 1, rows: 2 });
-  assert.deepEqual(gridFor(2, true), { cols: 2, rows: 1 });
-  assert.deepEqual(gridFor(3, true), { cols: 3, rows: 1 });
+test('영수증 모양에 맞춰 배치를 고른다', () => {
+  // 세로로 긴 영수증 2장은 세로 A4 에 나란히
+  assert.deepEqual(gridFor(2, { aspect: 0.4 }), { cols: 2, rows: 1 });
+  // 가로로 긴 영수증 2장은 위아래로
+  assert.deepEqual(gridFor(2, { aspect: 1.6 }), { cols: 1, rows: 2 });
+  // 세로로 긴 영수증 3장은 한 줄에 3개
+  assert.deepEqual(gridFor(3, { aspect: 0.35 }), { cols: 3, rows: 1 });
+  assert.deepEqual(gridFor(1, {}), { cols: 1, rows: 1 });
+});
+
+test('덜 찬 마지막 줄은 가운데로 모은다', () => {
+  const cs = cells({ perPage: 3, aspect: 0.6 }); // 2열 × 2줄
+  assert.equal(cs.length, 3);
+  close(cs[2].x + cs[2].w / 2, 105);
+});
+
+test('medianAspect', () => {
+  assert.equal(medianAspect([]), 0.5);
+  close(medianAspect([{ w: 1, h: 2 }, { w: 3, h: 1 }, { w: 1, h: 1 }]), 1);
 });
 
 test('fit 은 비율을 지키며 칸 가운데에 넣는다', () => {

@@ -66,7 +66,30 @@
         </section>
 
         <section class="step">
-          <h2 class="step-title"><span class="step-no">3</span>크기</h2>
+          <h2 class="step-title"><span class="step-no">3</span>배치</h2>
+          <div class="per-page-box">
+            <span class="per-page-label">A4 한 장에 영수증 <b id="per-page-value">4</b>개</span>
+            <div id="per-page" class="per-page" role="radiogroup" aria-label="A4 한 장에 넣을 영수증 수"></div>
+            <p id="grid-hint" class="hint"></p>
+          </div>
+          <div class="opt-row">
+            <span class="opt-label">용지</span>
+            <div class="seg" role="radiogroup" aria-label="용지 방향">
+              <button type="button" role="radio" data-orient="portrait" aria-checked="true">A4 세로</button>
+              <button type="button" role="radio" data-orient="landscape" aria-checked="false">A4 가로</button>
+            </div>
+          </div>
+          <label class="opt-row"><span class="opt-label">바깥 여백</span><input id="margin" type="range" min="5" max="25" step="1" value="10"><output id="margin-out">10mm</output></label>
+          <label class="opt-row"><span class="opt-label">칸 간격</span><input id="gap" type="range" min="0" max="20" step="1" value="6"><output id="gap-out">6mm</output></label>
+          <div class="checks">
+            <label class="check"><input id="trim" type="checkbox" checked><span>흰 여백 자동 자르기</span></label>
+            <label class="check"><input id="cutlines" type="checkbox" checked><span>자르는 선</span></label>
+            <label class="check"><input id="numbers" type="checkbox"><span>번호</span></label>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2 class="step-title"><span class="step-no">4</span>크기</h2>
           <div class="mode-cards" role="radiogroup" aria-label="크기 기준">
             <button type="button" role="radio" data-size-mode="fit" aria-checked="true">
               <svg><use href="#i-fit"/></svg><b>종이에 맞추기</b><span>칸에 꽉 차게</span>
@@ -111,28 +134,6 @@
           </div>
         </section>
 
-        <section class="step">
-          <h2 class="step-title"><span class="step-no">4</span>배치</h2>
-          <div class="opt-row">
-            <span class="opt-label">한 장에</span>
-            <div id="per-page" class="seg" role="radiogroup" aria-label="한 장에 넣을 영수증 수"></div>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label">용지</span>
-            <div class="seg" role="radiogroup" aria-label="용지 방향">
-              <button type="button" role="radio" data-orient="portrait" aria-checked="true">A4 세로</button>
-              <button type="button" role="radio" data-orient="landscape" aria-checked="false">A4 가로</button>
-            </div>
-          </div>
-          <label class="opt-row"><span class="opt-label">바깥 여백</span><input id="margin" type="range" min="5" max="25" step="1" value="10"><output id="margin-out">10mm</output></label>
-          <label class="opt-row"><span class="opt-label">칸 간격</span><input id="gap" type="range" min="0" max="20" step="1" value="6"><output id="gap-out">6mm</output></label>
-          <div class="checks">
-            <label class="check"><input id="trim" type="checkbox" checked><span>흰 여백 자동 자르기</span></label>
-            <label class="check"><input id="cutlines" type="checkbox" checked><span>자르는 선</span></label>
-            <label class="check"><input id="numbers" type="checkbox"><span>번호</span></label>
-          </div>
-        </section>
-
         <div class="actions">
           <button id="download" class="primary" type="button" disabled><svg><use href="#i-download"/></svg><span>PDF 내려받기</span></button>
           <button id="print" class="secondary" type="button" disabled title="바로 인쇄"><svg><use href="#i-print"/></svg><span>인쇄</span></button>
@@ -143,6 +144,9 @@
         <div class="preview-head">
           <h2>A4 미리보기</h2>
           <span id="page-count" class="count">0쪽</span>
+          <label class="quick-per">한 장에
+            <select id="per-page-quick" aria-label="A4 한 장에 넣을 영수증 수"></select>
+          </label>
           <div class="zoom" aria-label="미리보기 크기">
             <button id="zoom-out" type="button" class="icon-button" aria-label="작게 보기" title="작게 보기"><svg><use href="#i-minus"/></svg></button>
             <button id="zoom-in" type="button" class="icon-button" aria-label="크게 보기" title="크게 보기"><svg><use href="#i-plus"/></svg></button>
@@ -171,8 +175,8 @@
       <ol class="guide-steps">
         <li><b>영수증 올리기</b><span>코레일 승차권 영수증, 버스·택시 영수증 사진, PDF 영수증을 한꺼번에 올려요. PDF는 쪽마다 한 장으로 들어가요.</span></li>
         <li><b>순서 정하기</b><span>왼쪽 목록에서 끌어 옮기거나 <em>▲ ▼</em> 버튼으로 순서를 바꿔요. 옆으로 누운 사진은 <em>회전</em>, 필요 없는 건 <em>삭제</em>.</span></li>
+        <li><b>배치 고르기</b><span><em>A4 한 장에 영수증 몇 개</em>(1~9개)를 고르면 정확히 그 개수만 한 장에 들어가요. 칸 모양은 영수증 모양에 맞춰 가장 크게 보이도록 자동으로 정해요. 미리보기 위 <em>한 장에</em> 칸에서도 바꿀 수 있어요.</span></li>
         <li><b>크기 정하기</b><span><em>종이에 맞추기</em>는 칸에 꽉 차게, <em>원본 크기</em>는 실제 크기 그대로 넣어요. 가로세로 비율은 그대로 두고 <em>%</em>로 키우거나 줄여요. 목록의 이름이나 미리보기의 영수증을 누르면 <em>그 영수증만</em> 크기를 따로 바꿀 수 있어요.</span></li>
-        <li><b>배치 고르기</b><span>한 장에 몇 개 넣을지(1~9), 세로·가로, 여백을 고르면 오른쪽 A4 미리보기가 바로 바뀌어요.</span></li>
         <li><b>PDF 내려받기</b><span><em>PDF 내려받기</em>로 저장하거나 <em>인쇄</em>로 바로 프린터에 보내요.</span></li>
       </ol>
       <h3>알아 두면 좋아요</h3>

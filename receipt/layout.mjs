@@ -2,35 +2,68 @@
 
 export const A4 = { w: 210, h: 297 }; // mm
 
-/** 한 장에 넣을 개수 → [열, 행] (세로 A4 기준) */
-const GRIDS = { 1: [1, 1], 2: [1, 2], 3: [3, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3] };
-export const PER_PAGE_OPTIONS = Object.keys(GRIDS).map(Number);
+/** 한 장에 넣을 수 있는 영수증 개수 */
+export const PER_PAGE_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** 용지 크기(mm). landscape 이면 가로로 눕힌다. */
 export function pageSize(landscape) {
   return landscape ? { w: A4.h, h: A4.w } : { ...A4 };
 }
 
-/** 열·행 수. 가로 용지에서 1×2 같은 배치는 2×1 로 뒤집어 칸이 덜 길쭉하게 만든다. */
-export function gridFor(perPage, landscape) {
-  const g = GRIDS[perPage] ?? GRIDS[4];
-  if (!landscape) return { cols: g[0], rows: g[1] };
-  return { cols: Math.max(g[0], g[1]), rows: Math.min(g[0], g[1]) };
+function cellSize(page, margin, gap, cols, rows) {
+  return {
+    w: (page.w - margin * 2 - gap * (cols - 1)) / cols,
+    h: (page.h - margin * 2 - gap * (rows - 1)) / rows,
+  };
 }
 
-/** 한 장 안의 칸 위치들(mm). 왼쪽 위부터 가로로 채운다. */
-export function cells({ perPage, landscape = false, margin = 10, gap = 6 }) {
+/**
+ * 한 장에 n 개를 넣을 열·행 수를 고른다.
+ * 영수증의 가로/세로 비율(aspect = 가로 ÷ 세로)을 보고, 칸에 맞췄을 때 영수증이 가장 크게 보이는 배치를 고른다.
+ * 예) 세로로 긴 영수증 2장 → 세로 A4 에서는 나란히(2열×1행), 가로로 긴 영수증 2장 → 위아래(1열×2행).
+ */
+export function gridFor(n, { landscape = false, margin = 10, gap = 6, aspect = 0.5 } = {}) {
   const page = pageSize(landscape);
-  const { cols, rows } = gridFor(perPage, landscape);
-  const w = (page.w - margin * 2 - gap * (cols - 1)) / cols;
-  const h = (page.h - margin * 2 - gap * (rows - 1)) / rows;
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    if (cols * (rows - 1) >= n) continue; // 통째로 빈 줄이 생기는 배치는 뺀다
+    const c = cellSize(page, margin, gap, cols, rows);
+    if (c.w <= 0 || c.h <= 0) continue;
+    const fw = Math.min(c.w, c.h * aspect);  // 칸에 맞춘 영수증 가로(mm)
+    const area = fw * (fw / aspect);
+    const empty = cols * rows - n;
+    // 크기가 거의 같으면(3% 이내) 빈 칸이 적은 배치를 고른다
+    if (!best || area > best.area * 1.03 || (area > best.area * 0.97 && empty < best.empty)) {
+      best = { cols, rows, area, empty };
+    }
+  }
+  return best ? { cols: best.cols, rows: best.rows } : { cols: 1, rows: n };
+}
+
+/** 한 장 안의 칸 위치들(mm). 정확히 perPage 개를 왼쪽 위부터 가로로 채우고, 덜 찬 마지막 줄은 가운데로 모은다. */
+export function cells({ perPage, landscape = false, margin = 10, gap = 6, aspect = 0.5 }) {
+  const page = pageSize(landscape);
+  const { cols, rows } = gridFor(perPage, { landscape, margin, gap, aspect });
+  const { w, h } = cellSize(page, margin, gap, cols, rows);
   const out = [];
+  const lastCount = perPage - cols * (rows - 1); // 마지막 줄에 들어갈 개수
   for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      out.push({ x: margin + c * (w + gap), y: margin + r * (h + gap), w, h });
+    const n = r === rows - 1 ? lastCount : cols;
+    const shift = ((cols - n) * (w + gap)) / 2; // 덜 찬 마지막 줄은 가운데로 모은다
+    for (let c = 0; c < n; c++) {
+      out.push({ x: margin + shift + c * (w + gap), y: margin + r * (h + gap), w, h });
     }
   }
   return out;
+}
+
+/** 여러 영수증의 대표 가로/세로 비율(중앙값). 없으면 세로로 긴 영수증(0.5)으로 본다. */
+export function medianAspect(sizes) {
+  const a = sizes.filter((s) => s.w > 0 && s.h > 0).map((s) => s.w / s.h).sort((x, y) => x - y);
+  if (!a.length) return 0.5;
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : Math.sqrt(a[m - 1] * a[m]);
 }
 
 /** 이미지(iw×ih)를 칸 안에 비율을 지키며 최대한 크게, 가운데 정렬로 넣은 위치 */

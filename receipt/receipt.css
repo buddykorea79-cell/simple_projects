@@ -135,12 +135,24 @@ body:not(.has-items) .drop-icon { width: 56px; height: 56px; }
 .item-size-actions .text-button:hover:not(:disabled) { background: #d2e9de; }
 
 /* 배치 */
+.per-page-box { display: flex; flex-direction: column; gap: 8px; }
+.per-page-label { font-size: 13px; color: var(--ink-2); }
+.per-page-label b { font-family: var(--num); font-size: 20px; color: var(--ink); margin: 0 2px; }
+.per-page { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.per-page button { aspect-ratio: 1 / 1.15; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; color: var(--ink-2); transition: border-color .15s, background .15s; }
+.per-page button b { font-family: var(--num); font-size: 17px; font-weight: 600; line-height: 1.1; }
+.per-page button span { font-size: 9.5px; color: var(--muted); }
+.per-page button:hover { border-color: var(--ink-2); }
+.per-page button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.per-page button[aria-checked="true"] span { color: #c9c6bb; }
+.quick-per { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: var(--muted); }
+.quick-per select { font: inherit; font-family: var(--num), var(--sans); font-size: 13px; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 5px 8px; height: 32px; }
+.quick-per + .zoom { margin-left: 4px; }
 .opt-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 12px; }
 .opt-row .seg { grid-column: 2 / 4; }
 .opt-label { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .opt-row output { font-family: var(--num); font-size: 12px; min-width: 38px; text-align: right; }
 .seg { display: flex; gap: 3px; padding: 3px; background: #f1ede3; border-radius: 10px; }
-#per-page { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .seg button { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink-2); border-radius: 7px; padding: 6px 4px; font-size: 12px; font-family: var(--num), var(--sans); }
 .seg button:hover { background: #e6e0d2; }
 .seg button[aria-checked="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #15192b26; }
