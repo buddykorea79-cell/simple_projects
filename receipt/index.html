@@ -50,9 +50,10 @@
             <span class="drop-icon"><svg><use href="#i-upload"/></svg></span>
             <span class="drop-text">
               <strong>사진·PDF를 끌어다 놓거나 눌러서 고르기</strong>
-              <span>JPG·PNG·PDF · 여러 장 한꺼번에 · Ctrl+V 붙여넣기</span>
+              <span>JPG·PNG·PDF(한 파일 10쪽까지) · 여러 장 한꺼번에 · Ctrl+V</span>
             </span>
           </label>
+          <p id="notice" class="notice" role="status" hidden><span id="notice-text"></span><button id="notice-close" type="button" class="icon-button" aria-label="안내 닫기"><svg><use href="#i-close"/></svg></button></p>
           <p id="busy" class="busy" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">불러오는 중…</span></p>
         </section>
 
@@ -173,7 +174,7 @@
     </div>
     <div class="guide-body">
       <ol class="guide-steps">
-        <li><b>영수증 올리기</b><span>코레일 승차권 영수증, 버스·택시 영수증 사진, PDF 영수증을 한꺼번에 올려요. PDF는 쪽마다 한 장으로 들어가요.</span></li>
+        <li><b>영수증 올리기</b><span>코레일 승차권 영수증, 버스·택시 영수증 사진, PDF 영수증을 한꺼번에 올려요. PDF는 쪽마다 한 장으로 들어가고, 한 파일에 10쪽까지 불러와요.</span></li>
         <li><b>순서 정하기</b><span>왼쪽 목록에서 끌어 옮기거나 <em>▲ ▼</em> 버튼으로 순서를 바꿔요. 옆으로 누운 사진은 <em>회전</em>, 필요 없는 건 <em>삭제</em>.</span></li>
         <li><b>배치 고르기</b><span><em>A4 한 장에 영수증 몇 개</em>(1~4개)를 고르면 정확히 그 개수만 한 장에 들어가요. 칸 모양은 영수증 모양에 맞춰 가장 크게 보이도록 자동으로 정해요. 미리보기 위 <em>한 장에</em> 칸에서도 바꿀 수 있어요.</span></li>
         <li><b>크기 정하기</b><span><em>종이에 맞추기</em>는 칸에 꽉 차게, <em>원본 크기</em>는 실제 크기 그대로 넣어요. 가로세로 비율은 그대로 두고 <em>%</em>로 키우거나 줄여요. 목록의 이름이나 미리보기의 영수증을 누르면 <em>그 영수증만</em> 크기를 따로 바꿀 수 있어요.</span></li>

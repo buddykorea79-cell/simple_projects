@@ -74,6 +74,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 body:not(.has-items) .dropzone { flex-direction: column; text-align: center; padding: 28px 14px; }
 body:not(.has-items) .drop-icon { width: 48px; height: 48px; }
 
+.notice { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 6px 10px 12px; border-radius: 10px; background: var(--yellow-soft); border: 1px solid #f3e3a1; font-size: 12px; line-height: 1.55; color: var(--ink); }
+.notice[hidden] { display: none; }
+.notice span { flex: 1; }
+.notice .icon-button { width: 22px; height: 22px; border: 0; background: transparent; flex-shrink: 0; }
+.notice .icon-button svg { width: 14px; height: 14px; }
 .busy { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: var(--ink-2); }
 .busy[hidden] { display: none; }
 .spinner { width: 14px; height: 14px; border: 2px solid var(--blue-mid); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }

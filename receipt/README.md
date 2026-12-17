@@ -11,7 +11,7 @@ PDF로 내려받거나 바로 인쇄하는 페이지입니다. 로그인 없이 
 | `layout.mjs` | A4 칸 배치·크기(맞춤/원본·%)·페이지 나누기·여백 찾기 (순수 계산) |
 | `tests/layout.test.mjs` | `npm test` 에서 도는 배치 테스트 |
 
-- PDF 영수증은 [pdf.js](https://github.com/mozilla/pdf.js)로 쪽마다 그림으로 바꿔 넣습니다. 한글 CMap·표준 글꼴은 빌드 때 `vite.config.ts` 가 `dist/receipt/pdfjs/` 로 복사합니다.
+- PDF 영수증은 [pdf.js](https://github.com/mozilla/pdf.js)로 쪽마다 그림(긴 변 1600px)으로 바꿔 넣습니다. 메모리를 아끼려고 한 파일에 10쪽까지만 불러오고, 넘으면 안내를 띄웁니다(`MAX_PDF_PAGES`). 한글 CMap·표준 글꼴은 빌드 때 `vite.config.ts` 가 `dist/receipt/pdfjs/` 로 복사합니다.
 - PDF 만들기는 [jsPDF](https://github.com/parallax/jsPDF)를 씁니다. 두 라이브러리 모두 필요할 때만 불러옵니다.
 - 크기: **종이에 맞추기**(칸에 꽉 차게) / **원본 크기**(PDF는 실제 크기, 사진은 96dpi 기준) 중 고르고, 가로세로 비율을 지킨 채 %로 조절합니다. 전체 % 와 영수증별 % 를 따로 둘 수 있고, 칸보다 크면 칸에 맞춰 줄입니다(`layout.mjs` 의 `place`).
 - 한 장에 1~4개 중 고르면 정확히 그 개수만 한 장에 들어가고, 칸 모양(열×줄)은 영수증 모양에 맞춰 가장 크게 보이도록 자동으로 정합니다(`gridFor`).

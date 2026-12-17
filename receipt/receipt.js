@@ -4,7 +4,8 @@ import { PER_PAGE_OPTIONS, cells, gridFor, medianAspect, place, paginate, move, 
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const $ = (s) => document.querySelector(s);
-const MAX_SIDE = 2400;        // 불러온 이미지의 긴 변 최대 픽셀
+const MAX_SIDE = 1600;        // 불러온 이미지·PDF 쪽의 긴 변 최대 픽셀 (메모리를 아끼려고 이 이상은 줄인다)
+const MAX_PDF_PAGES = 10;     // PDF 한 파일에서 불러오는 최대 쪽수
 const PREVIEW_SIDE = 900;     // 미리보기용 이미지 긴 변
 const PX_PER_MM = 8;          // PDF·인쇄에 넣는 해상도 (약 200dpi)
 // pdf.js 가 한글 글꼴(CMap)·표준 글꼴·이미지 디코더를 찾는 곳. 빌드 때 vite.config.ts 가 receipt/pdfjs/ 로 복사한다.
@@ -64,7 +65,8 @@ function loadPdfjs() {
   return pdfjsPromise;
 }
 
-async function pdfToCanvases(file) {
+/** PDF를 쪽마다 그림으로 바꿔 onPage 로 하나씩 넘긴다(한꺼번에 쌓아 두지 않는다). 전체 쪽수를 돌려준다. */
+async function pdfToCanvases(file, onPage) {
   const pdfjs = await loadPdfjs();
   const task = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
@@ -74,22 +76,22 @@ async function pdfToCanvases(file) {
     wasmUrl: `${PDFJS_ASSETS}wasm/`,
   });
   const doc = await task.promise;
-  const out = [];
   try {
-    for (let n = 1; n <= doc.numPages; n++) {
+    const count = Math.min(doc.numPages, MAX_PDF_PAGES);
+    for (let n = 1; n <= count; n++) {
       const page = await doc.getPage(n);
       const base = page.getViewport({ scale: 1 });
       const scale = Math.min(4, MAX_SIDE / Math.max(base.width, base.height));
       const viewport = page.getViewport({ scale });
       const c = whiteCanvas(viewport.width, viewport.height);
       await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport, background: '#ffffff' }).promise;
-      out.push({ canvas: c, mmPerPx: 25.4 / 72 / scale }); // PDF는 실제 크기(1pt = 1/72인치)
       page.cleanup();
+      onPage({ canvas: c, mmPerPx: 25.4 / 72 / scale }, n, count); // PDF는 실제 크기(1pt = 1/72인치)
     }
+    return doc.numPages;
   } finally {
     task.destroy();
   }
-  return out;
 }
 
 /** 흰 여백을 뺀 영역(원본 픽셀 좌표). 계산은 작게 줄인 사본으로 빠르게 한다. */
@@ -125,13 +127,19 @@ async function addFiles(fileList) {
     return;
   }
   const failed = [];
+  const cut = [];     // 10쪽이 넘어 앞부분만 넣은 PDF
+  setNotice(null);
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     setBusy(`불러오는 중… (${i + 1}/${files.length}) ${f.name}`);
     try {
       if (isPdf(f)) {
-        const pages = await pdfToCanvases(f);
-        pages.forEach((c, p) => addCanvas(c, pages.length > 1 ? `${f.name} · ${p + 1}쪽` : f.name));
+        const total = await pdfToCanvases(f, (page, n, count) => {
+          setBusy(`불러오는 중… (${i + 1}/${files.length}) ${f.name} · ${n}/${count}쪽`);
+          addCanvas(page, count > 1 ? `${f.name} · ${n}쪽` : f.name);
+          render();
+        });
+        if (total > MAX_PDF_PAGES) cut.push(`${f.name}(전체 ${total}쪽)`);
       } else {
         addCanvas(await imageToCanvas(f), f.name);
       }
@@ -142,6 +150,11 @@ async function addFiles(fileList) {
     render();
   }
   setBusy(null);
+  if (cut.length) {
+    const msg = `PDF는 한 파일에 ${MAX_PDF_PAGES}쪽까지만 불러와요. ${cut.join(', ')}은(는) 앞의 ${MAX_PDF_PAGES}쪽만 넣었어요. 나머지 쪽이 필요하면 PDF를 ${MAX_PDF_PAGES}쪽씩 나눠서 올려 주세요.`;
+    setNotice(msg);
+    toast(`PDF는 ${MAX_PDF_PAGES}쪽까지만 불러와요. 앞의 ${MAX_PDF_PAGES}쪽만 넣었어요.`, 6000);
+  }
   if (failed.length) toast(`열지 못한 파일이 있어요: ${failed.join(', ')}${failed.some((n) => /\.hei[cf]$/i.test(n)) ? ' (HEIC는 JPG로 바꿔서 올려 주세요)' : ''}`);
   else if (skipped) toast(`지원하지 않는 파일 ${skipped}개는 건너뛰었어요.`);
 }
@@ -672,13 +685,19 @@ window.addEventListener('afterprint', () => $('#print-root').replaceChildren());
 /* ───────── 알림·사용 방법 ───────── */
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 3200) {
   const t = $('#toast');
   t.textContent = msg;
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
+/** 올리기 칸 아래에 남는 안내(닫기 전까지 보인다) */
+function setNotice(text) {
+  $('#notice').hidden = !text;
+  $('#notice-text').textContent = text ?? '';
+}
+$('#notice-close').addEventListener('click', () => setNotice(null));
 function setBusy(text) {
   $('#busy').hidden = !text;
   if (text) $('#busy-text').textContent = text;
