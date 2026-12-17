@@ -74,15 +74,24 @@ function stopAlarm() {
   for (const node of alarmNodes) { try { node.stop(); } catch {} }
   alarmNodes = [];
 }
+function vibrate() {
+  try { if (soundEnabled && navigator.vibrate) navigator.vibrate([300,150,300,150,500]); } catch {}
+}
+function flashStage() {
+  const stage = $('.timer-stage');
+  stage.classList.remove('alarm-flash');
+  void stage.offsetWidth;
+  stage.classList.add('alarm-flash');
+}
 function playAlarm() {
   if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
   stopAlarm();
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < 6; index++) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
-    const start = audioContext.currentTime + index * .48;
+    const start = audioContext.currentTime + index * .48 + (index >= 3 ? .5 : 0);
     oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(index === 2 ? 1046.5 : 880,start);
+    oscillator.frequency.setValueAtTime(index % 3 === 2 ? 1046.5 : 880,start);
     gain.gain.setValueAtTime(0,start);
     gain.gain.linearRampToValueAtTime(.16,start + .02);
     gain.gain.exponentialRampToValueAtTime(.001,start + .4);
@@ -110,32 +119,40 @@ async function syncWakeLock() {
 }
 
 function render() {
-  const { minutes, seconds } = formatTime(timer.remainingMs);
+  const { sign, minutes, seconds } = formatTime(timer.remainingMs);
+  const over = timer.ended;
+  const overMs = Math.floor(timer.overtimeMs / 1000) * 1000;
+  const leftMs = Math.max(0,timer.remainingMs);
+  $('#sign-display').textContent = sign;
+  $('#sign-display').hidden = !sign;
   $('#minutes-display').textContent = minutes;
   $('#seconds-display').textContent = seconds;
-  $('#time-display').classList.toggle('long-time',minutes.length > 2);
-  $('#time-display').setAttribute('aria-label',`${Number(minutes)}분 ${Number(seconds)}초 남음`);
-  $('#progress-fill').style.width = `${timer.durationMs > 0 ? timer.remainingMs / timer.durationMs * 100 : 0}%`;
+  $('#time-display').classList.toggle('long-time',minutes.length + sign.length > 2);
+  $('#time-display').setAttribute('aria-label',sign ? `${Number(minutes)}분 ${Number(seconds)}초 초과` : `${Number(minutes)}분 ${Number(seconds)}초 남음`);
+  $('.timer-stage').classList.toggle('is-overtime',over);
+  $('#progress-fill').style.width = `${timer.durationMs > 0 ? leftMs / timer.durationMs * 100 : 0}%`;
   $('#progress-track').setAttribute('aria-valuemax',String(timer.durationMs / 1000));
-  $('#progress-track').setAttribute('aria-valuenow',String(Math.ceil(timer.remainingMs / 1000)));
-  $('#progress-track').setAttribute('aria-valuetext',`${describeDuration(timer.remainingMs)} 남음`);
-  $('#duration-label').textContent = `${describeDuration(timer.durationMs)} 타이머`;
-  document.title = timer.status === 'idle' ? '지금, 타이머' : timer.status === 'finished' ? '시간이 다 됐어요 · 지금, 타이머' : `${minutes}:${seconds} · 지금, 타이머`;
+  $('#progress-track').setAttribute('aria-valuenow',String(Math.ceil(leftMs / 1000)));
+  $('#progress-track').setAttribute('aria-valuetext',over ? `${describeDuration(overMs)} 초과` : `${describeDuration(leftMs)} 남음`);
+  $('#duration-label').textContent = over ? `${describeDuration(timer.durationMs)} 타이머 · ${sign ? `${describeDuration(overMs)} 지남` : '방금 끝났어요'}` : `${describeDuration(timer.durationMs)} 타이머`;
+  document.title = timer.status === 'idle' ? '지금, 타이머' : `${sign}${minutes}:${seconds} · 지금, 타이머`;
   document.querySelectorAll('.preset-button').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.minutes) * 60000 === timer.durationMs)));
-  if (lastStatus !== timer.status) {
+  const statusKey = timer.status === 'paused' && over ? 'paused-over' : timer.status;
+  if (lastStatus !== statusKey) {
     const states = {
       idle: ['준비','작은 집중이 쌓이는 시간','시작하기','#i-play'],
       running: ['집중 중','지금, 한 가지에만 집중해요','일시정지','#i-pause'],
       paused: ['일시정지','잠시 쉬어 가도 괜찮아요','계속하기','#i-play'],
-      finished: ['완료','시간이 다 됐어요. 수고했어요!','다시 시작','#i-reset'],
+      overtime: ['시간 초과','시간이 다 됐어요. 지난 시간을 세고 있어요','일시정지','#i-pause'],
+      'paused-over': ['일시정지','시간 초과 상태에서 멈췄어요','계속하기','#i-play'],
     };
-    const [state,message,label,icon] = states[timer.status];
+    const [state,message,label,icon] = states[statusKey];
     $('#state-label').textContent = state;
     $('#timer-message').textContent = message;
     $('#start-label').textContent = label;
     $('#start-icon use').setAttribute('href',icon);
     $('.timer-stage').dataset.status = timer.status;
-    lastStatus = timer.status;
+    lastStatus = statusKey;
     void syncWakeLock();
   }
 }
@@ -143,14 +160,16 @@ function render() {
 function tick() {
   if (timer.tick()) {
     playAlarm();
-    announce('시간이 다 됐어요. 수고했어요!');
+    vibrate();
+    flashStage();
+    announce('시간이 다 됐어요. 지금부터 초과 시간을 셉니다.');
   }
   render();
 }
 function toggleTimer() {
   tick();
   stopAlarm();
-  if (timer.status === 'running') { timer.pause(); announce('타이머를 일시정지했어요.'); }
+  if (timer.status === 'running' || timer.status === 'overtime') { timer.pause(); announce('타이머를 일시정지했어요.'); }
   else {
     if (timer.durationMs <= 0) return;
     prepareAudio();
@@ -221,19 +240,22 @@ $('#reset-button').addEventListener('click',resetTimer);
 
 function renderSound() {
   $('#sound-toggle').setAttribute('aria-pressed',String(soundEnabled));
-  $('#sound-toggle').title = `완료 알림 소리 ${soundEnabled ? '켜짐' : '꺼짐'}`;
-  $('#sound-label').textContent = `소리 ${soundEnabled ? '켜짐' : '꺼짐'}`;
+  $('#sound-toggle').title = `종료 알람 ${soundEnabled ? '켜짐' : '꺼짐'} (A)`;
+  $('#sound-label').textContent = `알람 ${soundEnabled ? '켜짐' : '꺼짐'}`;
   $('#sound-toggle use').setAttribute('href',soundEnabled ? '#i-volume' : '#i-muted');
 }
 soundEnabled = storage.get('jigeum-sound') !== 'off';
 renderSound();
-$('#sound-toggle').addEventListener('click',() => {
+function toggleSound() {
   soundEnabled = !soundEnabled;
   storage.set('jigeum-sound',soundEnabled ? 'on' : 'off');
-  if (soundEnabled) prepareAudio(); else stopAlarm();
+  if (soundEnabled) prepareAudio(); else { stopAlarm(); try { navigator.vibrate?.(0); } catch {} }
   renderSound();
-  announce(`완료 알림 소리를 ${soundEnabled ? '켰어요' : '껐어요'}.`);
-});
+  const text = `종료 알람을 ${soundEnabled ? '켰어요' : '껐어요'}.`;
+  announce(text);
+  toast(text);
+}
+$('#sound-toggle').addEventListener('click',toggleSound);
 
 function setFocusMode(enabled) {
   document.body.classList.toggle('focus-mode',enabled);
@@ -275,6 +297,7 @@ document.addEventListener('keydown',event => {
     toggleTimer();
   } else if (event.key.toLowerCase() === 'r') { event.preventDefault(); resetTimer(); }
   else if (event.key.toLowerCase() === 'f') { event.preventDefault(); void toggleFullscreen(); }
+  else if (event.key.toLowerCase() === 'a') { event.preventDefault(); toggleSound(); }
 });
 document.addEventListener('visibilitychange',() => { tick(); void syncWakeLock(); });
 window.addEventListener('pagehide',() => { if (wakeLock) void wakeLock.release().catch(() => {}); });
