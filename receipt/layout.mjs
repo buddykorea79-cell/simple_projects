@@ -3,7 +3,7 @@
 export const A4 = { w: 210, h: 297 }; // mm
 
 /** 한 장에 넣을 수 있는 영수증 개수 */
-export const PER_PAGE_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const PER_PAGE_OPTIONS = [1, 2, 3, 4];
 
 /** 용지 크기(mm). landscape 이면 가로로 눕힌다. */
 export function pageSize(landscape) {

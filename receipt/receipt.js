@@ -22,7 +22,7 @@ const state = {
   margin: 10,
   gap: 6,
   trim: true,
-  cutlines: true,
+  cutlines: false,
   numbers: false,
 };
 let nextId = 1;
