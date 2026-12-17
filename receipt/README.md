@@ -8,9 +8,10 @@ PDF로 내려받거나 바로 인쇄하는 페이지입니다. 로그인 없이 
 | --- | --- |
 | `index.html` · `receipt.css` | 화면 |
 | `receipt.js` | 불러오기(이미지·PDF), 여백 자동 자르기, 회전·순서 바꾸기, 미리보기, PDF·인쇄 |
-| `layout.mjs` | A4 칸 배치·맞춤·페이지 나누기·여백 찾기 (순수 계산) |
+| `layout.mjs` | A4 칸 배치·크기(맞춤/원본·%)·페이지 나누기·여백 찾기 (순수 계산) |
 | `tests/layout.test.mjs` | `npm test` 에서 도는 배치 테스트 |
 
 - PDF 영수증은 [pdf.js](https://github.com/mozilla/pdf.js)로 쪽마다 그림으로 바꿔 넣습니다. 한글 CMap·표준 글꼴은 빌드 때 `vite.config.ts` 가 `dist/receipt/pdfjs/` 로 복사합니다.
 - PDF 만들기는 [jsPDF](https://github.com/parallax/jsPDF)를 씁니다. 두 라이브러리 모두 필요할 때만 불러옵니다.
+- 크기: **종이에 맞추기**(칸에 꽉 차게) / **원본 크기**(PDF는 실제 크기, 사진은 96dpi 기준) 중 고르고, 가로세로 비율을 지킨 채 %로 조절합니다. 전체 % 와 영수증별 % 를 따로 둘 수 있고, 칸보다 크면 칸에 맞춰 줄입니다(`layout.mjs` 의 `place`).
 - 한 장에 1·2·3·4·6·8·9개, A4 세로·가로, 바깥 여백·칸 간격, 자르는 선, 번호를 고를 수 있습니다.

@@ -19,8 +19,13 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
     <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 2h12v20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 22z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
-    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
-    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8z"/><path d="M3 3l5 5M21 3l-5 5M3 21l5-5M21 21l-5-5"/></symbol>
+    <symbol id="i-original" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 7h6v10H9z"/><path d="M6 7v10M18 7v10" stroke-dasharray="1.5 2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M21 21l-5-5"/></symbol>
     <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></symbol>
@@ -38,23 +43,76 @@
 
     <main class="workspace">
       <section class="panel" aria-label="영수증과 배치 설정">
-        <label id="dropzone" class="dropzone" for="file-input">
-          <input id="file-input" type="file" accept="image/*,application/pdf,.pdf" multiple>
-          <svg><use href="#i-upload"/></svg>
-          <strong>영수증 올리기</strong>
-          <span>사진(JPG·PNG)이나 PDF를 끌어다 놓거나 눌러서 고르세요.<br>Ctrl+V 로 붙여 넣어도 돼요.</span>
-        </label>
-        <p id="busy" class="busy" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">불러오는 중…</span></p>
+        <section class="step step-upload">
+          <h2 class="step-title"><span class="step-no">1</span>영수증 올리기</h2>
+          <label id="dropzone" class="dropzone" for="file-input">
+            <input id="file-input" type="file" accept="image/*,application/pdf,.pdf" multiple>
+            <span class="drop-icon"><svg><use href="#i-upload"/></svg></span>
+            <span class="drop-text">
+              <strong>사진·PDF를 끌어다 놓거나 눌러서 고르기</strong>
+              <span>JPG·PNG·PDF · 여러 장 한꺼번에 · Ctrl+V 붙여넣기</span>
+            </span>
+          </label>
+          <p id="busy" class="busy" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">불러오는 중…</span></p>
+        </section>
 
-        <div class="list-head">
-          <h2>순서 <span id="item-count" class="count">0장</span></h2>
-          <button id="clear-all" class="text-button" type="button" disabled>모두 지우기</button>
-        </div>
-        <p class="list-hint">끌어서 순서를 바꾸거나 ◀ ▶ 로 옮기세요.</p>
-        <ol id="item-list" class="item-list" aria-label="영수증 순서"></ol>
+        <section class="step">
+          <div class="step-head">
+            <h2 class="step-title"><span class="step-no">2</span>순서 <span id="item-count" class="count">0장</span></h2>
+            <button id="clear-all" class="text-button" type="button" disabled>모두 지우기</button>
+          </div>
+          <p class="hint">끌어서 옮기거나 ▲▼ 로 순서를 바꿔요. 이름을 누르면 그 영수증만 크기를 바꿀 수 있어요.</p>
+          <ol id="item-list" class="item-list" aria-label="영수증 순서"></ol>
+        </section>
 
-        <fieldset class="options">
-          <legend>배치</legend>
+        <section class="step">
+          <h2 class="step-title"><span class="step-no">3</span>크기</h2>
+          <div class="mode-cards" role="radiogroup" aria-label="크기 기준">
+            <button type="button" role="radio" data-size-mode="fit" aria-checked="true">
+              <svg><use href="#i-fit"/></svg><b>종이에 맞추기</b><span>칸에 꽉 차게</span>
+            </button>
+            <button type="button" role="radio" data-size-mode="original" aria-checked="false">
+              <svg><use href="#i-original"/></svg><b>원본 크기</b><span>실제 크기 그대로</span>
+            </button>
+          </div>
+          <div class="scale-row">
+            <label for="scale" class="opt-label">전체 크기</label>
+            <input id="scale" type="range" min="10" max="100" step="1" value="100">
+            <span class="pct-field"><input id="scale-num" type="number" min="10" max="100" step="1" value="100" aria-label="전체 크기 퍼센트"><i>%</i></span>
+          </div>
+          <div class="scale-presets" aria-label="크기 빠르게 고르기">
+            <button type="button" data-scale="50">50%</button>
+            <button type="button" data-scale="75">75%</button>
+            <button type="button" data-scale="90">90%</button>
+            <button type="button" data-scale="100">100%</button>
+          </div>
+          <p id="scale-hint" class="hint">100%는 칸에 꽉 차는 크기예요.</p>
+          <div class="opt-row">
+            <span class="opt-label">칸 안 위치</span>
+            <div class="seg" role="radiogroup" aria-label="칸 안 위치">
+              <button type="button" role="radio" data-align="center" aria-checked="true">가운데</button>
+              <button type="button" role="radio" data-align="top" aria-checked="false">위쪽</button>
+            </div>
+          </div>
+          <div id="item-size" class="item-size-box" hidden>
+            <div class="item-size-head">
+              <span>선택한 영수증만</span>
+              <button id="item-size-close" class="icon-button" type="button" aria-label="선택 해제"><svg><use href="#i-close"/></svg></button>
+            </div>
+            <p id="item-size-name" class="item-size-name"></p>
+            <div class="scale-row">
+              <input id="item-scale" type="range" min="10" max="100" step="1" value="100" aria-label="선택한 영수증 크기">
+              <span class="pct-field"><input id="item-scale-num" type="number" min="10" max="100" step="1" value="100" aria-label="선택한 영수증 크기 퍼센트"><i>%</i></span>
+            </div>
+            <div class="item-size-actions">
+              <button id="item-scale-reset" class="text-button" type="button">전체 크기 따르기</button>
+              <button id="apply-all" class="text-button" type="button">모든 영수증 개별 크기 지우기</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2 class="step-title"><span class="step-no">4</span>배치</h2>
           <div class="opt-row">
             <span class="opt-label">한 장에</span>
             <div id="per-page" class="seg" role="radiogroup" aria-label="한 장에 넣을 영수증 수"></div>
@@ -68,10 +126,12 @@
           </div>
           <label class="opt-row"><span class="opt-label">바깥 여백</span><input id="margin" type="range" min="5" max="25" step="1" value="10"><output id="margin-out">10mm</output></label>
           <label class="opt-row"><span class="opt-label">칸 간격</span><input id="gap" type="range" min="0" max="20" step="1" value="6"><output id="gap-out">6mm</output></label>
-          <label class="check"><input id="trim" type="checkbox" checked> 흰 여백 자동으로 잘라내기</label>
-          <label class="check"><input id="cutlines" type="checkbox" checked> 칸 테두리(자르는 선) 표시</label>
-          <label class="check"><input id="numbers" type="checkbox"> 번호 붙이기</label>
-        </fieldset>
+          <div class="checks">
+            <label class="check"><input id="trim" type="checkbox" checked><span>흰 여백 자동 자르기</span></label>
+            <label class="check"><input id="cutlines" type="checkbox" checked><span>자르는 선</span></label>
+            <label class="check"><input id="numbers" type="checkbox"><span>번호</span></label>
+          </div>
+        </section>
 
         <div class="actions">
           <button id="download" class="primary" type="button" disabled><svg><use href="#i-download"/></svg><span>PDF 내려받기</span></button>
@@ -80,11 +140,18 @@
       </section>
 
       <section class="preview" aria-label="A4 미리보기">
-        <div class="preview-head"><h2>A4 미리보기</h2><span id="page-count" class="count">0쪽</span></div>
+        <div class="preview-head">
+          <h2>A4 미리보기</h2>
+          <span id="page-count" class="count">0쪽</span>
+          <div class="zoom" aria-label="미리보기 크기">
+            <button id="zoom-out" type="button" class="icon-button" aria-label="작게 보기" title="작게 보기"><svg><use href="#i-minus"/></svg></button>
+            <button id="zoom-in" type="button" class="icon-button" aria-label="크게 보기" title="크게 보기"><svg><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
         <div id="pages" class="pages">
           <div class="empty">
-            <svg><use href="#i-receipt"/></svg>
-            <p>영수증을 올리면 여기에 A4로 모아서 보여 드려요.</p>
+            <div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p><b>영수증을 올리면 A4로 모아서 보여 드려요.</b><br>미리보기의 영수증을 누르면 그 영수증만 크기를 바꿀 수 있어요.</p>
           </div>
         </div>
       </section>
@@ -103,7 +170,8 @@
     <div class="guide-body">
       <ol class="guide-steps">
         <li><b>영수증 올리기</b><span>코레일 승차권 영수증, 버스·택시 영수증 사진, PDF 영수증을 한꺼번에 올려요. PDF는 쪽마다 한 장으로 들어가요.</span></li>
-        <li><b>순서 정하기</b><span>왼쪽 목록에서 끌어 옮기거나 <em>◀ ▶</em> 버튼으로 순서를 바꿔요. 옆으로 누운 사진은 <em>회전</em>, 필요 없는 건 <em>삭제</em>.</span></li>
+        <li><b>순서 정하기</b><span>왼쪽 목록에서 끌어 옮기거나 <em>▲ ▼</em> 버튼으로 순서를 바꿔요. 옆으로 누운 사진은 <em>회전</em>, 필요 없는 건 <em>삭제</em>.</span></li>
+        <li><b>크기 정하기</b><span><em>종이에 맞추기</em>는 칸에 꽉 차게, <em>원본 크기</em>는 실제 크기 그대로 넣어요. 가로세로 비율은 그대로 두고 <em>%</em>로 키우거나 줄여요. 목록의 이름이나 미리보기의 영수증을 누르면 <em>그 영수증만</em> 크기를 따로 바꿀 수 있어요.</span></li>
         <li><b>배치 고르기</b><span>한 장에 몇 개 넣을지(1~9), 세로·가로, 여백을 고르면 오른쪽 A4 미리보기가 바로 바뀌어요.</span></li>
         <li><b>PDF 내려받기</b><span><em>PDF 내려받기</em>로 저장하거나 <em>인쇄</em>로 바로 프린터에 보내요.</span></li>
       </ol>
@@ -112,6 +180,7 @@
         <li>파일은 서버로 올라가지 않고 이 브라우저 안에서만 처리돼요. 로그인도 필요 없어요.</li>
         <li><em>흰 여백 자동으로 잘라내기</em>를 켜 두면 PDF 영수증 둘레의 빈 공간을 잘라 영수증이 크게 들어가요.</li>
         <li>세로로 긴 승차권 영수증은 <em>한 장에 3개</em>나 <em>6개</em>가 보기 좋아요.</li>
+        <li><em>원본 크기</em>에서 PDF 영수증은 원래 종이 크기로, 사진은 화면 기준(96dpi)으로 들어가요. 칸보다 크면 칸에 맞춰 줄이고 미리보기에 표시해 드려요.</li>
         <li>아이폰 HEIC 사진이 안 열리면 JPG로 바꿔서(또는 스크린샷으로) 올려 주세요.</li>
       </ul>
     </div>

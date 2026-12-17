@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cells, fit, paginate, move, gridFor, contentBox, PER_PAGE_OPTIONS } from '../layout.mjs';
+import { cells, fit, place, paginate, move, gridFor, contentBox, PER_PAGE_OPTIONS } from '../layout.mjs';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
 
@@ -56,4 +56,30 @@ test('contentBox 는 흰 여백을 뺀 영역을 찾는다', () => {
   }
   assert.deepEqual(contentBox(data, w, h), { x: 4, y: 2, w: 6, h: 4 });
   assert.equal(contentBox(new Uint8ClampedArray(w * h * 4).fill(255), w, h), null);
+});
+
+test('place: 맞추기 모드는 % 만큼 줄이고 비율을 지킨다', () => {
+  const cell = { x: 0, y: 0, w: 100, h: 100 };
+  const r = place(200, 400, cell, { mode: 'fit', scale: 50 });
+  close(r.h, 50);
+  close(r.w, 25);
+  close(r.y, 25);
+  assert.equal(r.clamped, false);
+  const big = place(200, 400, cell, { mode: 'fit', scale: 150 });
+  close(big.h, 100);
+  assert.equal(big.clamped, true);
+});
+
+test('place: 원본 크기 모드는 실제 mm 크기를 쓰고, 칸보다 크면 칸에 맞춘다', () => {
+  const cell = { x: 0, y: 0, w: 100, h: 200 };
+  const r = place(400, 800, cell, { mode: 'original', mmPerPx: 0.1 });
+  close(r.w, 40);
+  close(r.h, 80);
+  const half = place(400, 800, cell, { mode: 'original', mmPerPx: 0.1, scale: 50 });
+  close(half.w, 20);
+  const over = place(400, 800, cell, { mode: 'original', mmPerPx: 1 });
+  close(over.h, 200);
+  assert.equal(over.clamped, true);
+  const top = place(400, 800, cell, { mode: 'original', mmPerPx: 0.1, align: 'top' });
+  close(top.y, 0);
 });

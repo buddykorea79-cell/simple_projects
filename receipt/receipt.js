@@ -1,6 +1,6 @@
 // 영수증 모아찍기 — 사진·PDF 영수증을 A4에 모아 PDF로 내려받는다.
 // 모든 처리는 브라우저 안에서만 한다(서버 전송·저장 없음).
-import { PER_PAGE_OPTIONS, cells, fit, paginate, move, pageSize, contentBox } from './layout.mjs';
+import { PER_PAGE_OPTIONS, cells, place, paginate, move, pageSize, contentBox } from './layout.mjs';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const $ = (s) => document.querySelector(s);
@@ -11,7 +11,12 @@ const PX_PER_MM = 8;          // PDF·인쇄에 넣는 해상도 (약 200dpi)
 const PDFJS_ASSETS = import.meta.env.DEV ? '/node_modules/pdfjs-dist/' : './pdfjs/';
 
 const state = {
-  items: [],                  // { id, name, canvas, box, rotation, cache }
+  items: [],                  // { id, name, canvas, mmPerPx, box, rotation, scale(null=전체 설정), cache }
+  sizeMode: 'fit',            // 'fit' 종이(칸)에 맞추기 | 'original' 원본 크기
+  scale: 100,                 // 전체 크기 %
+  align: 'center',            // 칸 안 위치: 'center' | 'top'
+  selected: null,             // 선택한 영수증 id
+  zoom: 1,                    // 미리보기 크기 단계 0~2
   perPage: 4,
   landscape: false,
   margin: 10,
@@ -43,7 +48,8 @@ async function imageToCanvas(file) {
     const s = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
     const c = whiteCanvas(img.naturalWidth * s, img.naturalHeight * s);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c;
+    // 사진에는 실제 크기 정보가 없으니 화면 기준(96dpi)으로 본다
+    return { canvas: c, mmPerPx: 25.4 / 96 / s };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -77,7 +83,7 @@ async function pdfToCanvases(file) {
       const viewport = page.getViewport({ scale });
       const c = whiteCanvas(viewport.width, viewport.height);
       await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport, background: '#ffffff' }).promise;
-      out.push(c);
+      out.push({ canvas: c, mmPerPx: 25.4 / 72 / scale }); // PDF는 실제 크기(1pt = 1/72인치)
       page.cleanup();
     }
   } finally {
@@ -104,8 +110,8 @@ function findContentBox(canvas) {
   return { x, y, w: x2 - x, h: y2 - y };
 }
 
-function addCanvas(canvas, name) {
-  state.items.push({ id: nextId++, name, canvas, box: findContentBox(canvas), rotation: 0, cache: new Map() });
+function addCanvas({ canvas, mmPerPx }, name) {
+  state.items.push({ id: nextId++, name, canvas, mmPerPx, box: findContentBox(canvas), rotation: 0, scale: null, cache: new Map() });
 }
 
 const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
@@ -179,6 +185,9 @@ function jpegUrl(item, maxSide, quality = 0.9) {
 
 /* ───────── 배치 ───────── */
 
+const itemScale = (item) => item.scale ?? state.scale;
+const scaleMax = () => (state.sizeMode === 'fit' ? 100 : 200);
+
 function layoutPages() {
   const opts = { perPage: state.perPage, landscape: state.landscape, margin: state.margin, gap: state.gap };
   const slots = cells(opts);
@@ -192,13 +201,20 @@ function layoutPages() {
         const cell = slots[i];
         const inner = { x: cell.x + pad, y: cell.y + top, w: cell.w - pad * 2, h: cell.h - top - pad };
         const p = processed(item).canvas;
-        return { item, no: pi * state.perPage + i + 1, cell, img: fit(p.width, p.height, inner) };
+        const img = place(p.width, p.height, inner, {
+          mode: state.sizeMode,
+          scale: Math.min(itemScale(item), scaleMax()),
+          mmPerPx: item.mmPerPx,
+          align: state.align,
+        });
+        return { item, no: pi * state.perPage + i + 1, cell, img };
       }),
     ),
   };
 }
 
-function sheetElement(page, slots, imgSide) {
+/** A4 한 장. preview 이면 선택 표시·클릭 선택·줄임 표시를 붙인다(인쇄에는 안 붙음). */
+function sheetElement(page, slots, imgSide, preview = false) {
   const pct = (v, total) => `${(v / total) * 100}%`;
   const sheet = document.createElement('div');
   sheet.className = 'sheet';
@@ -214,7 +230,19 @@ function sheetElement(page, slots, imgSide) {
     img.alt = s.item.name;
     img.src = jpegUrl(s.item, imgSide(s), imgSide(s) > PREVIEW_SIDE ? 0.9 : 0.82);
     Object.assign(img.style, { left: pct(s.img.x, page.w), top: pct(s.img.y, page.h), width: pct(s.img.w, page.w), height: pct(s.img.h, page.h) });
+    if (preview) {
+      img.dataset.id = s.item.id;
+      img.classList.toggle('selected', s.item.id === state.selected);
+      img.title = `${s.no}. ${s.item.name} — 눌러서 크기 조절`;
+    }
     sheet.append(img);
+    if (preview && s.img.clamped) {
+      const tag = document.createElement('span');
+      tag.className = 'clamp-tag';
+      tag.textContent = '칸에 맞춰 줄임';
+      Object.assign(tag.style, { left: pct(s.img.x + s.img.w / 2, page.w), top: pct(s.img.y + s.img.h, page.h) });
+      sheet.append(tag);
+    }
     if (state.numbers) {
       const no = document.createElement('span');
       no.className = 'no';
@@ -233,26 +261,33 @@ const printSide = (s) => Math.ceil(Math.max(s.img.w, s.img.h) * PX_PER_MM);
 const listEl = $('#item-list');
 const pagesEl = $('#pages');
 const emptyEl = pagesEl.querySelector('.empty');
+const sizeLabel = (item) => `${state.sizeMode === 'fit' ? '맞춤' : '원본'} ${Math.min(itemScale(item), scaleMax())}%${item.scale != null ? ' · 개별' : ''}`;
 
 function renderList() {
   listEl.replaceChildren();
   state.items.forEach((item, i) => {
     const li = document.createElement('li');
     li.className = 'item';
+    li.classList.toggle('selected', item.id === state.selected);
     li.draggable = true;
     li.dataset.index = i;
     li.innerHTML = `
+      <span class="grip" aria-hidden="true"><svg><use href="#i-grip"/></svg></span>
       <span class="item-no">${i + 1}</span>
       <img alt="">
-      <span class="item-name"></span>
+      <button type="button" class="item-main" data-act="select" aria-pressed="${item.id === state.selected}">
+        <span class="item-name"></span>
+        <span class="item-size"></span>
+      </button>
       <span class="item-tools">
-        <button type="button" data-act="left" aria-label="앞으로" title="앞으로" ${i === 0 ? 'disabled' : ''}><svg><use href="#i-left"/></svg></button>
-        <button type="button" data-act="right" aria-label="뒤로" title="뒤로" ${i === state.items.length - 1 ? 'disabled' : ''}><svg><use href="#i-right"/></svg></button>
+        <button type="button" data-act="left" aria-label="앞으로" title="앞으로" ${i === 0 ? 'disabled' : ''}><svg><use href="#i-up"/></svg></button>
+        <button type="button" data-act="right" aria-label="뒤로" title="뒤로" ${i === state.items.length - 1 ? 'disabled' : ''}><svg><use href="#i-down"/></svg></button>
         <button type="button" data-act="rotate" aria-label="오른쪽으로 90도 회전" title="회전"><svg><use href="#i-rotate"/></svg></button>
         <button type="button" data-act="remove" aria-label="삭제" title="삭제"><svg><use href="#i-trash"/></svg></button>
       </span>`;
     li.querySelector('img').src = jpegUrl(item, 240, 0.8);
     li.querySelector('.item-name').textContent = item.name;
+    li.querySelector('.item-size').textContent = sizeLabel(item);
     li.title = item.name;
     listEl.append(li);
   });
@@ -265,23 +300,52 @@ function renderPreview() {
   pages.forEach((slots, i) => {
     const wrap = document.createElement('figure');
     wrap.className = 'sheet-wrap';
-    wrap.append(sheetElement(page, slots, () => PREVIEW_SIDE));
+    wrap.append(sheetElement(page, slots, () => PREVIEW_SIDE, true));
     const cap = document.createElement('figcaption');
-    cap.textContent = `${i + 1} / ${pages.length}쪽`;
+    cap.textContent = `${i + 1} / ${pages.length}`;
     wrap.append(cap);
     pagesEl.append(wrap);
   });
   pagesEl.classList.toggle('landscape', state.landscape);
-  $('#page-count').textContent = `${pages.length}쪽`;
+  pagesEl.dataset.zoom = state.zoom;
+  $('#page-count').textContent = `${pages.length}쪽 · 영수증 ${state.items.length}장`;
+  $('#zoom-out').disabled = state.zoom <= 0;
+  $('#zoom-in').disabled = state.zoom >= 2;
+}
+
+/** 크기 패널(전체 % 와 선택한 영수증 %) 상태를 화면에 맞춘다 */
+function syncSize() {
+  document.querySelectorAll('[data-size-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sizeMode === state.sizeMode)));
+  document.querySelectorAll('[data-align]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.align === state.align)));
+  const max = scaleMax();
+  const all = Math.min(state.scale, max);
+  for (const el of [$('#scale'), $('#scale-num')]) { el.max = max; el.value = all; }
+  $('#scale-hint').textContent = state.sizeMode === 'fit'
+    ? '100%는 칸에 꽉 차는 크기예요.'
+    : '100%는 실제 크기예요. PDF는 원래 크기, 사진은 화면(96dpi) 기준이에요. 칸보다 크면 칸에 맞춰 줄여요.';
+  document.querySelectorAll('.scale-presets button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.scale) === all)));
+
+  const item = state.items.find((it) => it.id === state.selected);
+  const box = $('#item-size');
+  box.hidden = !item;
+  if (item) {
+    const v = Math.min(itemScale(item), max);
+    $('#item-size-name').textContent = `${state.items.indexOf(item) + 1}. ${item.name}`;
+    for (const el of [$('#item-scale'), $('#item-scale-num')]) { el.max = max; el.value = v; }
+    $('#item-scale-reset').disabled = item.scale == null;
+  }
 }
 
 function render() {
   const n = state.items.length;
+  if (state.selected != null && !state.items.some((it) => it.id === state.selected)) state.selected = null;
   $('#item-count').textContent = `${n}장`;
   $('#clear-all').disabled = !n;
   $('#download').disabled = !n;
   $('#print').disabled = !n;
+  document.body.classList.toggle('has-items', n > 0);
   renderList();
+  syncSize();
   renderPreview();
 }
 
@@ -388,6 +452,11 @@ listEl.addEventListener('click', (e) => {
   if (!btn) return;
   const i = Number(btn.closest('.item').dataset.index);
   const act = btn.dataset.act;
+  if (act === 'select') {
+    const id = state.items[i].id;
+    select(state.selected === id ? null : id);
+    return;
+  }
   if (act === 'left') state.items = move(state.items, i, i - 1);
   if (act === 'right') state.items = move(state.items, i, i + 1);
   if (act === 'rotate') state.items[i].rotation = (state.items[i].rotation + 90) % 360;
@@ -488,6 +557,98 @@ for (const key of ['margin', 'gap']) {
 $('#trim').addEventListener('change', (e) => { state.trim = e.target.checked; render(); });
 $('#cutlines').addEventListener('change', (e) => { state.cutlines = e.target.checked; renderPreview(); });
 $('#numbers').addEventListener('change', (e) => { state.numbers = e.target.checked; renderPreview(); });
+
+/* 크기: 모드 · 전체 % · 위치 · 선택한 영수증 % */
+
+function select(id) {
+  state.selected = id;
+  listEl.querySelectorAll('.item').forEach((li) => {
+    const on = state.items[Number(li.dataset.index)]?.id === id;
+    li.classList.toggle('selected', on);
+    li.querySelector('.item-main').setAttribute('aria-pressed', String(on));
+  });
+  pagesEl.querySelectorAll('img[data-id]').forEach((im) => im.classList.toggle('selected', Number(im.dataset.id) === id));
+  syncSize();
+  // 선택하면 왼쪽 패널 안에서만 '선택한 영수증만' 상자가 보이게 스크롤한다(페이지 전체는 그대로)
+  const panel = $('.panel');
+  const box = $('#item-size');
+  if (id != null && panel.scrollHeight > panel.clientHeight) {
+    const pr = panel.getBoundingClientRect();
+    const br = box.getBoundingClientRect();
+    const bottomGap = 70; // 아래쪽 내려받기 버튼에 가리지 않게
+    if (br.bottom > pr.bottom - bottomGap) panel.scrollBy({ top: br.bottom - pr.bottom + bottomGap, behavior: 'smooth' });
+    else if (br.top < pr.top) panel.scrollBy({ top: br.top - pr.top - 8, behavior: 'smooth' });
+  }
+}
+
+/** 크기만 바뀌었을 때: 목록 썸네일은 그대로 두고 표시·미리보기만 다시 그린다 */
+function refreshSizes() {
+  listEl.querySelectorAll('.item').forEach((li) => {
+    const item = state.items[Number(li.dataset.index)];
+    if (item) li.querySelector('.item-size').textContent = sizeLabel(item);
+  });
+  syncSize();
+  renderPreview();
+}
+
+const clampPct = (v) => Math.max(10, Math.min(scaleMax(), Math.round(Number(v) || 100)));
+
+document.querySelectorAll('[data-size-mode]').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.sizeMode = b.dataset.sizeMode;
+    refreshSizes();
+  }),
+);
+document.querySelectorAll('[data-align]').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.align = b.dataset.align;
+    refreshSizes();
+  }),
+);
+for (const id of ['#scale', '#scale-num']) {
+  $(id).addEventListener(id === '#scale' ? 'input' : 'change', (e) => {
+    state.scale = clampPct(e.target.value);
+    refreshSizes();
+  });
+}
+document.querySelectorAll('.scale-presets button').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.scale = clampPct(b.dataset.scale);
+    refreshSizes();
+  }),
+);
+for (const id of ['#item-scale', '#item-scale-num']) {
+  $(id).addEventListener(id === '#item-scale' ? 'input' : 'change', (e) => {
+    const item = state.items.find((it) => it.id === state.selected);
+    if (!item) return;
+    item.scale = clampPct(e.target.value);
+    refreshSizes();
+  });
+}
+$('#item-scale-reset').addEventListener('click', () => {
+  const item = state.items.find((it) => it.id === state.selected);
+  if (!item) return;
+  item.scale = null;
+  refreshSizes();
+});
+$('#apply-all').addEventListener('click', () => {
+  state.items.forEach((it) => { it.scale = null; });
+  refreshSizes();
+  toast('모든 영수증을 전체 크기 설정으로 맞췄어요.');
+});
+$('#item-size-close').addEventListener('click', () => select(null));
+
+// 미리보기에서 영수증을 눌러 선택
+pagesEl.addEventListener('click', (e) => {
+  const im = e.target.closest('img[data-id]');
+  if (!im) return;
+  const id = Number(im.dataset.id);
+  select(state.selected === id ? null : id);
+});
+
+// 미리보기 크게·작게
+$('#zoom-out').addEventListener('click', () => { state.zoom = Math.max(0, state.zoom - 1); renderPreview(); });
+$('#zoom-in').addEventListener('click', () => { state.zoom = Math.min(2, state.zoom + 1); renderPreview(); });
 
 $('#download').addEventListener('click', downloadPdf);
 $('#print').addEventListener('click', printSheets);

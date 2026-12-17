@@ -40,6 +40,23 @@ export function fit(iw, ih, cell) {
   return { x: cell.x + (cell.w - w) / 2, y: cell.y + (cell.h - h) / 2, w, h };
 }
 
+/**
+ * 이미지(iw×ih 픽셀)를 칸에 놓는 위치(mm). 가로세로 비율은 항상 지킨다.
+ * - mode 'fit'      : 칸에 꽉 차는 크기가 100%
+ * - mode 'original' : 원본 실제 크기(mmPerPx)가 100%
+ * scale(%)로 키우거나 줄이되, 칸을 넘으면 칸에 맞게 줄인다(clamped=true).
+ * align 'center' 는 칸 가운데, 'top' 은 칸 위쪽 가운데에 둔다.
+ */
+export function place(iw, ih, cell, { mode = 'fit', scale = 100, mmPerPx = 25.4 / 96, align = 'center' } = {}) {
+  const fitS = Math.min(cell.w / iw, cell.h / ih);
+  let s = (mode === 'original' ? mmPerPx : fitS) * (scale / 100);
+  const clamped = s > fitS + 1e-9;
+  if (clamped) s = fitS;
+  const w = iw * s, h = ih * s;
+  const y = align === 'top' ? cell.y : cell.y + (cell.h - h) / 2;
+  return { x: cell.x + (cell.w - w) / 2, y, w, h, clamped };
+}
+
 /** 영수증 목록을 장(페이지) 단위로 나눈다 */
 export function paginate(items, perPage) {
   const pages = [];
