@@ -8,7 +8,7 @@
 | 02 | 모두의 추첨 | [`draw/`](draw/) | 구글 폼·CSV·엑셀 명단으로 경품 추첨 (로또 볼 / 카드 / 서바이벌, 수동·일괄), 당첨자 CSV 다운로드 |
 | 03 | 지금, 타이머 | [`timer/`](timer/) | 큰 글씨 카운트다운 타이머 |
 | 04 | CueNote | [`cuenote/`](cuenote/) | 마크다운 큐시트 앱 소개·다운로드(APK, AI 스킬, 샘플 MD)·설치·사용 방법 |
-| 05 | Donkey-Studio Mini | [`studio-mini/`](studio-mini/) | 드론·액션캠 영상 편집 로컬 앱 소개·다운로드 |
+| 05 | 데이터 공방 | [`data/`](data/) | 폴더·다중 파일(CSV·엑셀·JSON) 병합, 컬럼 편집·타이틀 수정·새 파일 저장 및 8종 차트 시각화 |
 | 06 | 영수증 모아찍기 | [`receipt/`](receipt/) | 코레일·버스 영수증 사진·PDF를 A4에 모아 순서·배치를 정하고 PDF로 내려받기 (서버 저장 없음) |
 
 각 도구의 사용 방법은 앱 안의 **사용 방법** 버튼(처음 열면 자동으로 뜸)과 각 폴더의 README에 있습니다.
@@ -39,6 +39,7 @@ npm run build      # dist/ 에 정적 파일 생성 (Vercel·Netlify·GitHub Pag
 index.html, home/     홈 화면
 draw/                 모두의 추첨 (React + TypeScript)
 timer/                지금, 타이머 (순수 HTML/JS)
+data/                 데이터 공방 — 병합 · 컬럼 편집 · 시각화 (React + TypeScript)
 receipt/              영수증 모아찍기 (순수 JS + jsPDF·pdf.js)
 vite.config.ts        멀티 페이지 빌드 설정
 ```

@@ -46,12 +46,12 @@ export default defineConfig({
         draw: resolve(root, 'draw/index.html'),
         timer: resolve(root, 'timer/index.html'),
         cuenote: resolve(root, 'cuenote/index.html'),
-        studio: resolve(root, 'studio-mini/index.html'),
+        data: resolve(root, 'data/index.html'),
         receipt: resolve(root, 'receipt/index.html'),
       },
     },
   },
   test: {
-    include: ['draw/src/**/*.test.ts'],
+    include: ['draw/src/**/*.test.ts', 'data/src/**/*.test.ts'],
   },
 });
